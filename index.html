@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英単語帳 Section 9-15</title>
+    <style>
+        :root {
+            --primary-color: #e74c3c;
+            --bg-color: #f8f9fa;
+            --text-color: #2c3e50;
+            --card-bg: #ffffff;
+            --border-color: #dee2e6;
+            --sheet-color: rgba(255, 0, 0, 0.99); 
+        }
+        body.dark-mode {
+            --bg-color: #121212;
+            --text-color: #e0e0e0;
+            --card-bg: #1e1e1e;
+            --border-color: #333;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding-bottom: 100px;
+            user-select: none;
+            letter-spacing: 0.05em;
+        }
+
+        #progress-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 6px;
+            background: #eee;
+            z-index: 10002;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: #3498db;
+            transition: width 0.2s;
+        }
+
+        .container { 
+            max-width: 500px; 
+            margin: 0 auto; 
+            padding: 10px; 
+        }
+
+        .sticky-header {
+            position: sticky;
+            top: 6px;
+            background: var(--bg-color);
+            z-index: 1000;
+            padding: 10px;
+            border-bottom: 2px solid var(--border-color);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .header-inner {
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .speed-panel {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            background: rgba(0,0,0,0.05);
+            padding: 8px;
+            border-radius: 10px;
+        }
+        .shuffle-panel {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        .shuffle-btn {
+            padding: 6px 15px;
+            border-radius: 20px;
+            border: 1px solid #3498db;
+            background: white;
+            color: #3498db;
+            font-size: 0.85em;
+            font-weight: bold;
+            cursor: pointer;
+            letter-spacing: 0.08em;
+        }
+        .shuffle-btn.active { background: #3498db; color: white; }
+
+        .speed-control-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: #3498db;
+            color: white;
+            border-radius: 50%;
+            font-size: 1.1em;
+            cursor: pointer;
+        }
+        .speed-display { font-weight: bold; min-width: 70px; text-align: center; font-size: 0.9em; }
+        .stop-btn { padding: 6px 12px; border-radius: 8px; border: 2px solid #e74c3c; background: white; color: #e74c3c; font-weight: bold; cursor: pointer; }
+        .stop-btn.active { background: #e74c3c; color: white; }
+
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            padding: 5px 0;
+            justify-content: center;
+        }
+        .tab-btn {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            background: var(--card-bg);
+            color: var(--text-color);
+            border-radius: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.8em;
+        }
+        .tab-btn.active { background: var(--primary-color); color: white; border-color: var(--primary-color); }
+
+        table { width: 100%; border-collapse: collapse; background: var(--card-bg); table-layout: fixed; }
+        th, td { border: 1px solid var(--border-color); padding: 16px 10px; text-align: left; overflow: hidden; }
+        th { background: #34495e; color: white; font-size: 0.9em; text-align: center; }
+
+        .word-no { color: #888; font-size: 0.8em; margin-right: 5px; display: inline-block; width: 35px; }
+        .word-eng { font-weight: bold; cursor: pointer; font-size: 1.1em; }
+        .word-jp { color: #ff0000 !important; font-weight: bold; filter: contrast(200%); }
+        
+        .fav-star { cursor: pointer; color: #ccc; font-size: 1.5em; text-align: center; display: block; }
+        .fav-star.active { color: #f1c40f; }
+
+        #red-sheet {
+            position: fixed;
+            top: 250px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 460px;
+            height: 600px;
+            background-color: var(--sheet-color);
+            border: 1px solid #900;
+            border-radius: 12px;
+            z-index: 9999;
+            touch-action: none;
+            cursor: move;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+        }
+
+        .mode-fab {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 45px;
+            height: 45px;
+            background: #34495e;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            z-index: 10001;
+        }
+
+        #view-title { text-align: center; font-size: 1.3em; margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+<div id="progress-container"><div id="progress-bar"></div></div>
+
+<div class="sticky-header">
+    <div class="header-inner">
+        <div class="speed-panel">
+            <button class="stop-btn" id="stop-btn" onclick="toggleStop()">停止</button>
+            <button class="speed-control-btn" onclick="adjustSpeed(-0.5)">ー</button>
+            <div class="speed-display" id="speed-val">速度: 0.0</div>
+            <button class="speed-control-btn" onclick="adjustSpeed(0.5)">＋</button>
+        </div>
+        <div class="shuffle-panel">
+            <button class="shuffle-btn" id="shuffle-on" onclick="setShuffle(true)">🔀 シャッフル</button>
+            <button class="shuffle-btn active" id="shuffle-off" onclick="setShuffle(false)">📋 順番</button>
+        </div>
+        <div id="tabs" class="tabs">
+            <button class="tab-btn" style="border:2px solid #f1c40f;" id="btn-weak" onclick="showWeak()">🔥 苦手</button>
+        </div>
+    </div>
+</div>
+
+<div id="red-sheet"></div>
+
+<div class="container">
+    <h2 id="view-title">Section 9</h2>
+    <table>
+        <thead>
+            <tr>
+                <th style="width:15%;">苦手</th>
+                <th style="width:45%;">英単語</th>
+                <th style="width:40%;">意味</th>
+            </tr>
+        </thead>
+        <tbody id="word-list"></tbody>
+    </table>
+</div>
+
+<div class="mode-fab" onclick="document.body.classList.toggle('dark-mode')">🌓</div>
+
+<script>
+const sections = [
+    { name: "S9", full: "Section 9", words: [
+        {n:"801", w:"assess", a:"を評価する；査定する"}, {n:"802", w:"approve", a:"賛成する；承認する"}, {n:"803", w:"remark", a:"と述べる；意見を述べる"}, {n:"804", w:"pose", a:"を引き起こす；提起する"}, {n:"805", w:"yield", a:"をもたらす；譲る；屈する"}, {n:"806", w:"exhibit", a:"を示す；展示する"}, {n:"807", w:"distribute", a:"を分配する；分布する"}, {n:"808", w:"command", a:"を命じる；指揮する"}, {n:"809", w:"occupy", a:"を占める；占領する"}, {n:"810", w:"pop", a:"ひょいと動く；現れる"}, {n:"811", w:"pile", a:"を積み重ねる；積み重なる"}, {n:"812", w:"greet", a:"に挨拶する；迎える"}, {n:"813", w:"apologize", a:"謝る；弁明する"}, {n:"814", w:"frustrate", a:"をいら立たせる；挫折させる"}, {n:"815", w:"relieve", a:"を和らげる；安心する"}, {n:"816", w:"derive", a:"由来する；引き出す"}, {n:"817", w:"deserve", a:"に値する"}, {n:"818", w:"peer", a:"じっと見る"}, {n:"819", w:"defeat", a:"を負かす；失敗させる"}, {n:"820", w:"convert", a:"を変える；改宗させる"}, {n:"821", w:"wed", a:"と結婚する"}, {n:"822", w:"delight", a:"を喜ばせる"}, {n:"823", w:"boost", a:"を押し上げる"}, {n:"824", w:"endure", a:"に耐える"}, {n:"825", w:"correspond", a:"一致する；相当する"}, {n:"826", w:"impose", a:"を課す"}, {n:"827", w:"rescue", a:"を救う"}, {n:"828", w:"resolve", a:"を解決する；決意する"}, {n:"829", w:"register", a:"を記録する；登録する"}, {n:"830", w:"interrupt", a:"を中断させる"}, {n:"831", w:"rid", a:"を取り除く"}, {n:"832", w:"prohibit", a:"を禁止する"}, {n:"833", w:"compose", a:"を構成する"}, {n:"834", w:"misunderstand", a:"を誤解する"}, {n:"835", w:"punish", a:"を罰する"}, {n:"836", w:"ruin", a:"をだめにする；破滅させる"}, {n:"837", w:"defend", a:"を防御する；弁護する"}, {n:"838", w:"embrace", a:"を受け入れる；抱擁する"}, {n:"839", w:"modify", a:"を修正する"}, {n:"840", w:"qualify", a:"に資格を与える"}, {n:"841", w:"passion", a:"情熱"}, {n:"842", w:"enthusiasm", a:"熱情，熱意"}, {n:"843", w:"phase", a:"段階，局面"}, {n:"844", w:"mode", a:"方式；形態"}, {n:"845", w:"span", a:"期間；範囲"}, {n:"846", w:"gravity", a:"重力；重大さ"}, {n:"847", w:"orbit", a:"軌道；範囲"}, {n:"848", w:"asteroid", a:"小惑星；ヒトデ"}, {n:"849", w:"core", a:"核心；芯"}, {n:"850", w:"soul", a:"精神；魂"}, {n:"851", w:"nerve", a:"神経；度胸"}, {n:"852", w:"infection", a:"感染（症）"}, {n:"853", w:"mall", a:"モール"}, {n:"854", w:"grocery", a:"食料雑貨"}, {n:"855", w:"humor", a:"ユーモア；機嫌"}, {n:"856", w:"instinct", a:"本能；勘"}, {n:"857", w:"faith", a:"信頼；信仰"}, {n:"858", w:"courage", a:"勇気"}, {n:"859", w:"incentive", a:"動機；報奨金"}, {n:"860", w:"prospect", a:"見込み；展望"}, {n:"861", w:"obstacle", a:"障害（物）"}, {n:"862", w:"architecture", a:"建築"}, {n:"863", w:"stem", a:"茎，幹"}, {n:"864", w:"illusion", a:"錯覚；幻想"}, {n:"865", w:"discrimination", a:"差別"}, {n:"866", w:"shame", a:"恥；残念なこと"}, {n:"867", w:"drought", a:"干ばつ"}, {n:"868", w:"flavor", a:"風味"}, {n:"869", w:"portion", a:"部分；1人前"}, {n:"870", w:"recipe", a:"調理法；手順"}, {n:"871", w:"luxury", a:"ぜいたく"}, {n:"872", w:"chip", a:"小片；IC"}, {n:"873", w:"ritual", a:"儀式"}, {n:"874", w:"sake", a:"のために"}, {n:"875", w:"prefecture", a:"県，府"}, {n:"876", w:"council", a:"議会"}, {n:"877", w:"administration", a:"管理；行政"}, {n:"878", w:"curriculum", a:"教育課程"}, {n:"879", w:"precious", a:"貴重な"}, {n:"880", w:"generous", a:"寛大な"}, {n:"881", w:"casual", a:"何気ない"}, {n:"882", w:"optimistic", a:"楽観的な"}, {n:"883", w:"rough", a:"粗い；乱暴な"}, {n:"884", w:"unpleasant", a:"不愉快な"}, {n:"885", w:"Arctic", a:"北極の"}, {n:"886", w:"ultimate", a:"究極の"}, {n:"887", w:"deaf", a:"耳が聞こえない"}, {n:"888", w:"genuine", a:"本物の"}, {n:"889", w:"manual", a:"体を使う；手動式の"}, {n:"890", w:"mechanical", a:"機械の"}, {n:"891", w:"instant", a:"即時の；即席の"}, {n:"892", w:"spare", a:"余分の；予備の"}, {n:"893", w:"immune", a:"免疫を持つ"}, {n:"894", w:"harsh", a:"厳しい"}, {n:"895", w:"collective", a:"集団の"}, {n:"896", w:"inevitable", a:"避けられない"}, {n:"897", w:"profound", a:"重大な；深い"}, {n:"898", w:"steady", a:"着実な"}, {n:"899", w:"mature", a:"成熟した"}, {n:"900", w:"likewise", a:"同様に"}
+    ]},
+    { name: "S10", full: "Section 10", words: [
+        {n:"901", w:"chase", a:"（を）追跡する"}, {n:"902", w:"sue", a:"を告訴する"}, {n:"903", w:"gaze", a:"じっと見る"}, {n:"904", w:"slip", a:"滑る；そっと動く"}, {n:"905", w:"load", a:"に積む；負わせる"}, {n:"906", w:"overwhelm", a:"を圧倒する"}, {n:"907", w:"wander", a:"歩き回る；それる"}, {n:"908", w:"float", a:"漂う，浮かぶ"}, {n:"909", w:"pour", a:"を注ぐ；激しく降る"}, {n:"910", w:"substitute", a:"代わりに使う"}, {n:"911", w:"pronounce", a:"を発音する"}, {n:"912", w:"shrink", a:"縮む；減少する"}, {n:"913", w:"restore", a:"を回復させる"}, {n:"914", w:"trigger", a:"を引き起こす"}, {n:"915", w:"grab", a:"をつかむ"}, {n:"916", w:"retain", a:"を保持する"}, {n:"917", w:"reproduce", a:"を複製する；繁殖させる"}, {n:"918", w:"bob", a:"上下に動く"}, {n:"919", w:"entertain", a:"を楽しませる"}, {n:"920", w:"interfere", a:"干渉する；邪魔する"}, {n:"921", w:"cultivate", a:"を養う；耕す"}, {n:"922", w:"underlie", a:"の根底にある"}, {n:"923", w:"anticipate", a:"を予期する"}, {n:"924", w:"justify", a:"を正当化する"}, {n:"925", w:"regulate", a:"を規制する"}, {n:"926", w:"scan", a:"を走査する；ざっと見る"}, {n:"927", w:"classify", a:"を分類する"}, {n:"928", w:"submit", a:"を提出する；従う"}, {n:"929", w:"pause", a:"中止する；立ち止まる"}, {n:"930", w:"lean", a:"傾く；寄りかかる"}, {n:"931", w:"bump", a:"ぶつかる"}, {n:"932", w:"fold", a:"を折り畳む"}, {n:"933", w:"hesitate", a:"躊躇する，ためらう"}, {n:"934", w:"pump", a:"を送り込む"}, {n:"935", w:"mount", a:"を据えつける；着手する"}, {n:"936", w:"exceed", a:"を超える"}, {n:"937", w:"undergo", a:"を経験する"}, {n:"938", w:"confront", a:"に立ち向かう"}, {n:"939", w:"consult", a:"相談する；参照する"}, {n:"940", w:"fulfill", a:"を実現させる"}, {n:"941", w:"privilege", a:"特権"}, {n:"942", w:"formation", a:"形成；構成"}, {n:"943", w:"dimension", a:"側面；次元"}, {n:"944", w:"neuron", a:"ニューロン"}, {n:"945", w:"sensation", a:"感覚；大評判"}, {n:"946", w:"chart", a:"図，グラフ"}, {n:"947", w:"geography", a:"地理学"}, {n:"948", w:"panel", a:"一団；討論者"}, {n:"949", w:"semester", a:"学期"}, {n:"950", w:"workforce", a:"労働人口"}, {n:"951", w:"mill", a:"製造工場；製粉所"}, {n:"952", w:"abuse", a:"乱用；虐待"}, {n:"953", w:"vice", a:"悪"}, {n:"954", w:"fate", a:"運命"}, {n:"955", w:"tragedy", a:"悲劇"}, {n:"956", w:"scenario", a:"筋書き"}, {n:"957", w:"allergy", a:"アレルギー"}, {n:"958", w:"wound", a:"傷；痛手"}, {n:"959", w:"antibiotic", a:"抗生物質"}, {n:"960", w:"vaccine", a:"ワクチン"}, {n:"961", w:"metaphor", a:"隠喩"}, {n:"962", w:"folk", a:"人々；家族"}, {n:"963", w:"fare", a:"料金"}, {n:"964", w:"transition", a:"移り変わり"}, {n:"965", w:"maximum", a:"最大限"}, {n:"966", w:"galaxy", a:"銀河"}, {n:"967", w:"mineral", a:"鉱物"}, {n:"968", w:"skeleton", a:"骨格"}, {n:"969", w:"counterpart", a:"相当する物"}, {n:"970", w:"stroke", a:"脳卒中；一撃"}, {n:"971", w:"pedestrian", a:"歩行者"}, {n:"972", w:"trail", a:"小道；跡"}, {n:"973", w:"ecology", a:"生態学"}, {n:"974", w:"sibling", a:"きょうだい"}, {n:"975", w:"ratio", a:"比率"}, {n:"976", w:"mixture", a:"混合物"}, {n:"977", w:"charm", a:"魅力"}, {n:"978", w:"ambition", a:"願望；野心"}, {n:"979", w:"prominent", a:"卓越した"}, {n:"980", w:"radical", a:"急進的な"}, {n:"981", w:"prompt", a:"即座の"}, {n:"982", w:"informal", a:"形式ばらない"}, {n:"983", w:"mutual", a:"相互の"}, {n:"984", w:"neutral", a:"中立の"}, {n:"985", w:"alert", a:"警戒して"}, {n:"986", w:"magnetic", a:"磁気の"}, {n:"987", w:"polar", a:"極地の"}, {n:"988", w:"fluent", a:"流ちょうな"}, {n:"989", w:"external", a:"外部の"}, {n:"990", w:"passive", a:"受動的な"}, {n:"991", w:"awful", a:"ひどい"}, {n:"992", w:"unrelated", a:"無関係の"}, {n:"993", w:"cruel", a:"残酷な"}, {n:"994", w:"fake", a:"偽の"}, {n:"995", w:"vulnerable", a:"弱い；もろい"}, {n:"996", w:"urgent", a:"緊急の"}, {n:"997", w:"spiritual", a:"精神の"}, {n:"998", w:"modest", a:"謙虚な；適度な"}, {n:"999", w:"keen", a:"熱心な；鋭敏な"}, {n:"1000", w:"nonetheless", a:"それにもかかわらず"}
+    ]},
+    { name: "S11", full: "Section 11", words: [
+        {n:"1001", w:"negotiate", a:"交渉する；取り決める"}, {n:"1002", w:"grasp", a:"を把握する；握る"}, {n:"1003", w:"donate", a:"を寄付する；提供する"}, {n:"1004", w:"arrest", a:"を逮捕する；止める"}, {n:"1005", w:"crack", a:"ひびが入る"}, {n:"1006", w:"tap", a:"を軽くたたく；盗聴する"}, {n:"1007", w:"split", a:"を分割する；分裂する"}, {n:"1008", w:"forecast", a:"を予想する"}, {n:"1009", w:"exclude", a:"を除外する"}, {n:"1010", w:"overlook", a:"を見落とす；大目に見る"}, {n:"1011", w:"burst", a:"破裂する"}, {n:"1012", w:"heal", a:"を治す"}, {n:"1013", w:"forbid", a:"を禁じる"}, {n:"1014", w:"install", a:"設置する"}, {n:"1015", w:"diminish", a:"を減らす"}, {n:"1016", w:"cite", a:"を引き合いに出す"}, {n:"1017", w:"quote", a:"を引用する"}, {n:"1018", w:"dispute", a:"に異議を唱える"}, {n:"1019", w:"highlight", a:"を目立たせる"}, {n:"1020", w:"distract", a:"（注意）をそらす"}, {n:"1021", w:"cheat", a:"をだます；不正をする"}, {n:"1022", w:"foster", a:"をはぐくむ"}, {n:"1023", w:"obey", a:"に従う"}, {n:"1024", w:"bend", a:"を曲げる"}, {n:"1025", w:"deprive", a:"から奪う"}, {n:"1026", w:"govern", a:"を統治する"}, {n:"1027", w:"log", a:"ログオンする；記録する"}, {n:"1028", w:"transmit", a:"を伝える；送る"}, {n:"1029", w:"bully", a:"をいじめる"}, {n:"1030", w:"leap", a:"跳ぶ；急上昇する"}, {n:"1031", w:"astonish", a:"を驚かす"}, {n:"1032", w:"thrill", a:"をぞくぞくさせる"}, {n:"1033", w:"nod", a:"うなずく；うとうとする"}, {n:"1034", w:"bow", a:"おじぎする；屈服する"}, {n:"1035", w:"blend", a:"を混ぜる；調和する"}, {n:"1036", w:"complicate", a:"を複雑にする"}, {n:"1037", w:"pitch", a:"を投げる；縦揺れする"}, {n:"1038", w:"persist", a:"続く；固執する"}, {n:"1039", w:"dedicate", a:"をささげる"}, {n:"1040", w:"equip", a:"に備えつける"}, {n:"1041", w:"premise", a:"前提；構内"}, {n:"1042", w:"input", a:"入力；提供"}, {n:"1043", w:"merit", a:"利点；功績"}, {n:"1044", w:"sympathy", a:"同情；共感"}, {n:"1045", w:"compliment", a:"賛辞"}, {n:"1046", w:"infrastructure", a:"インフラ"}, {n:"1047", w:"ray", a:"光線；ひらめき"}, {n:"1048", w:"distress", a:"苦悩；苦痛"}, {n:"1049", w:"joint", a:"関節；接合部"}, {n:"1050", w:"expedition", a:"遠征；探検"}, {n:"1051", w:"adolescent", a:"青年"}, {n:"1052", w:"shade", a:"日陰；色合い"}, {n:"1053", w:"jury", a:"陪審員団"}, {n:"1054", w:"ethic", a:"倫理；道徳"}, {n:"1055", w:"penalty", a:"刑罰；罰金"}, {n:"1056", w:"faculty", a:"能力；学部"}, {n:"1057", w:"scheme", a:"計画；体系"}, {n:"1058", w:"nutrition", a:"栄養"}, {n:"1059", w:"particle", a:"微粒子"}, {n:"1060", w:"molecule", a:"分子"}, {n:"1061", w:"nationality", a:"国籍"}, {n:"1062", w:"poll", a:"世論調査；投票"}, {n:"1063", w:"clinic", a:"診療所"}, {n:"1064", w:"dementia", a:"認知症"}, {n:"1065", w:"fatigue", a:"疲労"}, {n:"1066", w:"dilemma", a:"ジレンマ"}, {n:"1067", w:"queue", a:"列"}, {n:"1068", w:"curve", a:"カーブ；曲線"}, {n:"1069", w:"narrative", a:"物語"}, {n:"1070", w:"fingerprint", a:"指紋"}, {n:"1071", w:"file", a:"ファイル"}, {n:"1072", w:"wilderness", a:"荒野"}, {n:"1073", w:"pesticide", a:"殺虫剤"}, {n:"1074", w:"panic", a:"パニック"}, {n:"1075", w:"fabric", a:"織物；構造"}, {n:"1076", w:"fantasy", a:"空想"}, {n:"1077", w:"fancy", a:"好み；空想"}, {n:"1078", w:"virtue", a:"美徳；長所"}, {n:"1079", w:"grateful", a:"感謝している"}, {n:"1080", w:"valid", a:"妥当な；有効な"}, {n:"1081", w:"elaborate", a:"入念な；凝った"}, {n:"1082", w:"moderate", a:"適度な"}, {n:"1083", w:"dynamic", a:"活動的な"}, {n:"1084", w:"brave", a:"勇敢な"}, {n:"1085", w:"brilliant", a:"すばらしい"}, {n:"1086", w:"tremendous", a:"途方もない"}, {n:"1087", w:"oral", a:"口頭の"}, {n:"1088", w:"innocent", a:"無罪の；無邪気な"}, {n:"1089", w:"subsequent", a:"その後の"}, {n:"1090", w:"shallow", a:"浅い"}, {n:"1091", w:"indifferent", a:"無関心な"}, {n:"1092", w:"inferior", a:"より劣った"}, {n:"1093", w:"awkward", a:"気まずい；ぎこちない"}, {n:"1094", w:"obese", a:"肥満した"}, {n:"1095", w:"pregnant", a:"妊娠した"}, {n:"1096", w:"intimate", a:"親密な"}, {n:"1097", w:"medieval", a:"中世の"}, {n:"1098", w:"sacred", a:"神聖な"}, {n:"1099", w:"simultaneously", a:"同時に"}, {n:"1100", w:"versus", a:"対；か"}
+    ]},
+    { name: "S12", full: "Section 12", words: [
+        {n:"1101", w:"proceed", a:"進む；続行する"}, {n:"1102", w:"orient", a:"慣らす；向いている"}, {n:"1103", w:"surf", a:"見て回る；サーフィン"}, {n:"1104", w:"filter", a:"をろ過する"}, {n:"1105", w:"bind", a:"を縛る；束縛する"}, {n:"1106", w:"resort", a:"訴える，頼る"}, {n:"1107", w:"reinforce", a:"を強化する"}, {n:"1108", w:"accumulate", a:"を蓄積する"}, {n:"1109", w:"bet", a:"と確信する；かける"}, {n:"1110", w:"advocate", a:"を主張する"}, {n:"1111", w:"constitute", a:"を構成する"}, {n:"1112", w:"undertake", a:"を引き受ける"}, {n:"1113", w:"grip", a:"を握る；とらえる"}, {n:"1114", w:"dismiss", a:"を退ける；解雇する"}, {n:"1115", w:"fade", a:"薄れる；衰える"}, {n:"1116", w:"conceal", a:"を隠す"}, {n:"1117", w:"chew", a:"かむ"}, {n:"1118", w:"swallow", a:"飲み込む；耐える"}, {n:"1119", w:"seal", a:"を密閉する"}, {n:"1120", w:"migrate", a:"移住する；渡る"}, {n:"1121", w:"exaggerate", a:"を誇張する"}, {n:"1122", w:"accuse", a:"を非難する"}, {n:"1123", w:"vanish", a:"消える"}, {n:"1124", w:"polish", a:"を磨く"}, {n:"1125", w:"wipe", a:"を拭く；消し去る"}, {n:"1126", w:"sweep", a:"掃く；一掃する"}, {n:"1127", w:"mislead", a:"を誤解させる"}, {n:"1128", w:"spoil", a:"台無しにする；甘やかす"}, {n:"1129", w:"compound", a:"を悪化させる；合成する"}, {n:"1130", w:"explode", a:"爆発する；急増する"}, {n:"1131", w:"disgust", a:"をむかつかせる"}, {n:"1132", w:"commute", a:"通勤［通学］する"}, {n:"1133", w:"decorate", a:"を装飾する"}, {n:"1134", w:"postpone", a:"を延期する"}, {n:"1135", w:"cease", a:"をやめる"}, {n:"1136", w:"compromise", a:"妥協する"}, {n:"1137", w:"elect", a:"を選出する"}, {n:"1138", w:"extract", a:"を取り出す；抜粋する"}, {n:"1139", w:"inherit", a:"受け継ぐ"}, {n:"1140", w:"rear", a:"を育てる"}, {n:"1141", w:"empathy", a:"感情移入，共感"}, {n:"1142", w:"cue", a:"合図；手がかり"}, {n:"1143", w:"enterprise", a:"企業；事業"}, {n:"1144", w:"output", a:"生産；出力"}, {n:"1145", w:"congress", a:"議会"}, {n:"1146", w:"millennium", a:"千年紀"}, {n:"1147", w:"mankind", a:"人類"}, {n:"1148", w:"Muslim", a:"イスラム教徒"}, {n:"1149", w:"estate", a:"財産；私有地"}, {n:"1150", w:"landmine", a:"地雷"}, {n:"1151", w:"caution", a:"用心；警告"}, {n:"1152", w:"controversy", a:"論争"}, {n:"1153", w:"consensus", a:"総意；一致"}, {n:"1154", w:"retail", a:"小売り"}, {n:"1155", w:"fiber", a:"繊維；本質"}, {n:"1156", w:"scent", a:"香り"}, {n:"1157", w:"beverage", a:"飲み物"}, {n:"1158", w:"supplement", a:"サプリ；補足"}, {n:"1159", w:"diabetes", a:"糖尿病"}, {n:"1160", w:"province", a:"州；地方"}, {n:"1161", w:"reef", a:"礁；暗礁"}, {n:"1162", w:"microbe", a:"微生物；細菌"}, {n:"1163", w:"excess", a:"過剰"}, {n:"1164", w:"gallery", a:"美術館"}, {n:"1165", w:"fame", a:"名声"}, {n:"1166", w:"deadline", a:"締め切り"}, {n:"1167", w:"undergraduate", a:"学部学生"}, {n:"1168", w:"slavery", a:"奴隷制度"}, {n:"1169", w:"prey", a:"獲物；犠牲者"}, {n:"1170", w:"mess", a:"散らかった状態"}, {n:"1171", w:"recession", a:"不況；後退"}, {n:"1172", w:"retreat", a:"後退；撤回"}, {n:"1173", w:"grave", a:"墓；死"}, {n:"1174", w:"column", a:"コラム；欄；列"}, {n:"1175", w:"scenery", a:"景色"}, {n:"1176", w:"plot", a:"筋；陰謀"}, {n:"1177", w:"sculpture", a:"彫刻"}, {n:"1178", w:"tablet", a:"タブレット；錠剤"}, {n:"1179", w:"dense", a:"密集した"}, {n:"1180", w:"exotic", a:"外来の；異国風"}, {n:"1181", w:"acid", a:"酸性の；辛辣な"}, {n:"1182", w:"bitter", a:"苦い；つらい"}, {n:"1183", w:"sensible", a:"賢明な"}, {n:"1184", w:"noble", a:"高貴な"}, {n:"1185", w:"vague", a:"漠然とした"}, {n:"1186", w:"parallel", a:"平行の；類似した"}, {n:"1187", w:"tense", a:"張り詰めた"}, {n:"1188", w:"vertical", a:"垂直の；縦方向"}, {n:"1189", w:"indigenous", a:"原産の"}, {n:"1190", w:"aboriginal", a:"アボリジニの"}, {n:"1191", w:"seasonal", a:"季節の"}, {n:"1192", w:"abundant", a:"豊富な"}, {n:"1193", w:"hybrid", a:"ハイブリッド"}, {n:"1194", w:"irrelevant", a:"無関係の"}, {n:"1195", w:"ridiculous", a:"ばかげた"}, {n:"1196", w:"fairy", a:"妖精の"}, {n:"1197", w:"sensory", a:"感覚の"}, {n:"1198", w:"chronic", a:"慢性の"}, {n:"1199", w:"voluntary", a:"自発的な"}, {n:"1200", w:"inclined", a:"傾向がある"}
+    ]},
+    { name: "S13", full: "Section 13", words: [
+        {n:"1201", w:"infer", a:"を推論する"}, {n:"1202", w:"esteem", a:"を尊敬する"}, {n:"1203", w:"tackle", a:"に取り組む"}, {n:"1204", w:"venture", a:"危険を冒して進む"}, {n:"1205", w:"accelerate", a:"を加速させる"}, {n:"1206", w:"accustom", a:"を慣れさせる"}, {n:"1207", w:"amuse", a:"を楽しませる"}, {n:"1208", w:"flourish", a:"繁栄する；繁茂する"}, {n:"1209", w:"thrive", a:"繁栄する；うまくいく"}, {n:"1210", w:"nurture", a:"をはぐくむ"}, {n:"1211", w:"click", a:"クリックする"}, {n:"1212", w:"spin", a:"回転する"}, {n:"1213", w:"clip", a:"を切り抜く；留める"}, {n:"1214", w:"drag", a:"を引きずる"}, {n:"1215", w:"cast", a:"を投じる；配役する"}, {n:"1216", w:"scatter", a:"をまき散らす"}, {n:"1217", w:"tempt", a:"をその気にさせる"}, {n:"1218", w:"withdraw", a:"引き出す；撤回する"}, {n:"1219", w:"yawn", a:"あくびをする"}, {n:"1220", w:"blink", a:"まばたきする"}, {n:"1221", w:"dye", a:"を染める"}, {n:"1222", w:"spill", a:"をこぼす"}, {n:"1223", w:"irritate", a:"をいらいらさせる"}, {n:"1224", w:"insult", a:"を侮辱する"}, {n:"1225", w:"enforce", a:"を施行する；強制する"}, {n:"1226", w:"rob", a:"から奪う"}, {n:"1227", w:"drain", a:"を流出させる"}, {n:"1228", w:"suspend", a:"を停止にする"}, {n:"1229", w:"drift", a:"漂う"}, {n:"1230", w:"forgive", a:"を許す"}, {n:"1231", w:"revise", a:"を修正する"}, {n:"1232", w:"recruit", a:"を募る"}, {n:"1233", w:"twist", a:"をねじる"}, {n:"1234", w:"crush", a:"をつぶす；弾圧する"}, {n:"1235", w:"pin", a:"をピンで留める"}, {n:"1236", w:"uncover", a:"を暴く；発掘する"}, {n:"1237", w:"exploit", a:"を活用する；搾取する"}, {n:"1238", w:"implement", a:"を実行する"}, {n:"1239", w:"integrate", a:"を統合する"}, {n:"1240", w:"incorporate", a:"を取り入れる"}, {n:"1241", w:"profile", a:"人物紹介；横顔"}, {n:"1242", w:"appetite", a:"食欲；欲求"}, {n:"1243", w:"impulse", a:"衝動；刺激"}, {n:"1244", w:"script", a:"台本；筆跡"}, {n:"1245", w:"anniversary", a:"記念日"}, {n:"1246", w:"pension", a:"年金"}, {n:"1247", w:"temper", a:"気質；機嫌"}, {n:"1248", w:"cortex", a:"皮質；樹皮"}, {n:"1249", w:"syndrome", a:"症候群"}, {n:"1250", w:"chamber", a:"部屋；議場"}, {n:"1251", w:"utility", a:"公共事業；実用性"}, {n:"1252", w:"cattle", a:"牛"}, {n:"1253", w:"herd", a:"群れ；群衆"}, {n:"1254", w:"fluid", a:"液体"}, {n:"1255", w:"pity", a:"残念なこと"}, {n:"1256", w:"priest", a:"聖職者"}, {n:"1257", w:"acquaintance", a:"知人"}, {n:"1258", w:"offspring", a:"子孫"}, {n:"1259", w:"famine", a:"飢饉；不足"}, {n:"1260", w:"deforestation", a:"森林伐採"}, {n:"1261", w:"jail", a:"刑務所"}, {n:"1262", w:"commodity", a:"商品；有用なもの"}, {n:"1263", w:"format", a:"書式；形式"}, {n:"1264", w:"recipient", a:"受け取る人"}, {n:"1265", w:"drill", a:"訓練；ドリル"}, {n:"1266", w:"inability", a:"無能"}, {n:"1267", w:"republic", a:"共和国"}, {n:"1268", w:"combat", a:"戦闘；対立"}, {n:"1269", w:"debris", a:"残骸；瓦礫"}, {n:"1270", w:"bug", a:"病原菌；虫；欠陥"}, {n:"1271", w:"fraction", a:"わずか；一部；分数"}, {n:"1272", w:"index", a:"指標；索引"}, {n:"1273", w:"intuition", a:"直観，直感"}, {n:"1274", w:"motive", a:"動機"}, {n:"1275", w:"consent", a:"同意，承諾"}, {n:"1276", w:"hierarchy", a:"階層制"}, {n:"1277", w:"monument", a:"記念碑"}, {n:"1278", w:"asset", a:"資産；利点"}, {n:"1279", w:"decent", a:"まずまずの；上品な"}, {n:"1280", w:"competent", a:"有能な"}, {n:"1281", w:"straightforward", a:"単純な；率直な"}, {n:"1282", w:"cosmetic", a:"化粧の；うわべの"}, {n:"1283", w:"delicate", a:"繊細な；もろい"}, {n:"1284", w:"interior", a:"室内の；内部の"}, {n:"1285", w:"transparent", a:"透明な"}, {n:"1286", w:"aesthetic", a:"美的な"}, {n:"1287", w:"deliberate", a:"故意の；慎重な"}, {n:"1288", w:"demographic", a:"人口統計学の"}, {n:"1289", w:"prehistoric", a:"有史以前の"}, {n:"1290", w:"innate", a:"生まれながらの"}, {n:"1291", w:"mild", a:"穏やかな；軽い"}, {n:"1292", w:"toxic", a:"有毒な"}, {n:"1293", w:"ashamed", a:"恥じて"}, {n:"1294", w:"humble", a:"謙虚な；質素な"}, {n:"1295", w:"peculiar", a:"特有の；特異な"}, {n:"1296", w:"steep", a:"急な；急激な"}, {n:"1297", w:"trivial", a:"ささいな"}, {n:"1298", w:"magnificent", a:"壮大な"}, {n:"1299", w:"wireless", a:"無線の"}, {n:"1300", w:"ongoing", a:"進行中の"}
+    ]},
+    { name: "S14", full: "Section 14", words: [
+        {n:"1301", w:"assure", a:"に自信を持って言う；保証する"}, {n:"1302", w:"precede", a:"に先行する；優先する"}, {n:"1303", w:"revive", a:"を復活させる"}, {n:"1304", w:"compel", a:"に強いる"}, {n:"1305", w:"blossom", a:"花が咲く；発展する"}, {n:"1306", w:"terrify", a:"を怖がらせる"}, {n:"1307", w:"violate", a:"に違反する；侵害する"}, {n:"1308", w:"suppress", a:"を抑える；抑圧する"}, {n:"1309", w:"deceive", a:"をだます"}, {n:"1310", w:"manipulate", a:"を操る；改ざんする"}, {n:"1311", w:"starve", a:"飢える；渇望する"}, {n:"1312", w:"flee", a:"逃げる"}, {n:"1313", w:"whisper", a:"ささやく"}, {n:"1314", w:"yell", a:"叫ぶ，どなる"}, {n:"1315", w:"deposit", a:"を置く；預ける"}, {n:"1316", w:"confine", a:"を限定する；閉じ込める"}, {n:"1317", w:"swing", a:"を揺らす；揺れる"}, {n:"1318", w:"prolong", a:"を長引かせる"}, {n:"1319", w:"depict", a:"を描く"}, {n:"1320", w:"outline", a:"要点を述べる；輪郭を描く"}, {n:"1321", w:"shed", a:"を捨て去る；放つ；流す"}, {n:"1322", w:"emit", a:"を出す，排出する"}, {n:"1323", w:"renew", a:"を更新する；再生する"}, {n:"1324", w:"utilize", a:"を利用する"}, {n:"1325", w:"assert", a:"を主張する"}, {n:"1326", w:"strain", a:"に負担をかける"}, {n:"1327", w:"strive", a:"努力する；争う"}, {n:"1328", w:"dare", a:"あえて...する"}, {n:"1329", w:"boast", a:"を誇る；自慢する"}, {n:"1330", w:"startle", a:"をびっくりさせる"}, {n:"1331", w:"offend", a:"の気分を害する"}, {n:"1332", w:"compute", a:"計算する"}, {n:"1333", w:"assemble", a:"集める；組み立てる"}, {n:"1334", w:"worsen", a:"を悪化させる"}, {n:"1335", w:"flip", a:"を裏返す；はじく"}, {n:"1336", w:"rub", a:"こする；塗る"}, {n:"1337", w:"descend", a:"降りる；受け継がれる"}, {n:"1338", w:"compensate", a:"補償する；償う"}, {n:"1339", w:"comprise", a:"から成る；構成する"}, {n:"1340", w:"prevail", a:"普及している；打ち勝つ"}, {n:"1341", w:"quest", a:"探究"}, {n:"1342", w:"dignity", a:"尊厳；威厳"}, {n:"1343", w:"criterion", a:"基準"}, {n:"1344", w:"paradox", a:"逆説；矛盾"}, {n:"1345", w:"parliament", a:"議会"}, {n:"1346", w:"legislation", a:"法律；立法"}, {n:"1347", w:"agenda", a:"協議事項；課題"}, {n:"1348", w:"mainstream", a:"主流；大勢"}, {n:"1349", w:"troop", a:"軍隊；集団"}, {n:"1350", w:"epidemic", a:"流行病；蔓延"}, {n:"1351", w:"outbreak", a:"発生，勃発"}, {n:"1352", w:"chaos", a:"混沌，大混乱"}, {n:"1353", w:"nightmare", a:"悪夢"}, {n:"1354", w:"horror", a:"恐怖；強い嫌悪"}, {n:"1355", w:"cluster", a:"集団；房，束"}, {n:"1356", w:"pollen", a:"花粉"}, {n:"1357", w:"hive", a:"ミツバチの巣"}, {n:"1358", w:"irrigation", a:"灌漑"}, {n:"1359", w:"dose", a:"服用量；照射量"}, {n:"1360", w:"suicide", a:"自殺"}, {n:"1361", w:"feast", a:"祝宴；ごちそう"}, {n:"1362", w:"cuisine", a:"料理，料理法"}, {n:"1363", w:"rumor", a:"うわさ"}, {n:"1364", w:"proverb", a:"ことわざ"}, {n:"1365", w:"signature", a:"署名；特徴"}, {n:"1366", w:"formula", a:"方法；公式"}, {n:"1367", w:"tuition", a:"授業料；指導"}, {n:"1368", w:"intake", a:"摂取量；受け入れ"}, {n:"1369", w:"spectrum", a:"範囲"}, {n:"1370", w:"kidney", a:"腎臓"}, {n:"1371", w:"gear", a:"用具；歯車"}, {n:"1372", w:"aisle", a:"通路"}, {n:"1373", w:"grief", a:"深い悲しみ"}, {n:"1374", w:"destiny", a:"運命"}, {n:"1375", w:"skull", a:"頭蓋骨"}, {n:"1376", w:"tomb", a:"墓"}, {n:"1377", w:"monk", a:"修道士，僧"}, {n:"1378", w:"worship", a:"崇拝，礼拝"}, {n:"1379", w:"outstanding", a:"際立った；未払いの"}, {n:"1380", w:"unprecedented", a:"前例のない"}, {n:"1381", w:"infinite", a:"無限の"}, {n:"1382", w:"worthwhile", a:"価値がある"}, {n:"1383", w:"indispensable", a:"不可欠な"}, {n:"1384", w:"compulsory", a:"義務的な"}, {n:"1385", w:"probable", a:"十分にありそうな"}, {n:"1386", w:"ambiguous", a:"あいまいな"}, {n:"1387", w:"obscure", a:"知られていない；不明瞭"}, {n:"1388", w:"skeptical", a:"懐疑的な"}, {n:"1389", w:"fragile", a:"壊れやすい；虚弱な"}, {n:"1390", w:"static", a:"静的な"}, {n:"1391", w:"gradual", a:"徐々の"}, {n:"1392", w:"vocal", a:"声の；発声の"}, {n:"1393", w:"vivid", a:"鮮やかな"}, {n:"1394", w:"imperial", a:"帝国の"}, {n:"1395", w:"hostile", a:"敵意のある"}, {n:"1396", w:"superficial", a:"表面的な"}, {n:"1397", w:"scarce", a:"乏しい；珍しい"}, {n:"1398", w:"gross", a:"総計の；甚だしい"}, {n:"1399", w:"inherent", a:"生来の"}, {n:"1400", w:"notable", a:"注目に値する"}
+    ]},
+    { name: "S15", full: "Section 15", words: [
+        {n:"1401", w:"update", a:"を最新のものにする"}, {n:"1402", w:"refresh", a:"さわやかにする；新たにする"}, {n:"1403", w:"bloom", a:"花が咲く；栄える"}, {n:"1404", w:"conquer", a:"を征服する；克服する"}, {n:"1405", w:"induce", a:"を引き起こす；説得する"}, {n:"1406", w:"attain", a:"を獲得する；達する"}, {n:"1407", w:"spray", a:"を吹きかける"}, {n:"1408", w:"retrieve", a:"検索する；取り戻す"}, {n:"1409", w:"portray", a:"を描く；演じる"}, {n:"1410", w:"scratch", a:"を引っかく；取り消す"}, {n:"1411", w:"designate", a:"を指定する；任命する"}, {n:"1412", w:"contradict", a:"と矛盾する；反対する"}, {n:"1413", w:"sigh", a:"ため息をつく"}, {n:"1414", w:"disrupt", a:"を混乱させる"}, {n:"1415", w:"depart", a:"出発する；それる"}, {n:"1416", w:"navigate", a:"誘導する；操縦する"}, {n:"1417", w:"beg", a:"に切に頼む"}, {n:"1418", w:"inhabit", a:"に住んでいる"}, {n:"1419", w:"diagnose", a:"診断する"}, {n:"1420", w:"comprehend", a:"を理解する"}, {n:"1421", w:"oblige", a:"に義務づける"}, {n:"1422", w:"cram", a:"詰め込む"}, {n:"1423", w:"flock", a:"群がる，集まる"}, {n:"1424", w:"underestimate", a:"過小評価する"}, {n:"1425", w:"clarify", a:"を明確にする"}, {n:"1426", w:"spark", a:"を引き起こす"}, {n:"1427", w:"seize", a:"をつかむ；奪い取る"}, {n:"1428", w:"soar", a:"急上昇する"}, {n:"1429", w:"glow", a:"輝く；紅潮する"}, {n:"1430", w:"disguise", a:"変装させる；偽る"}, {n:"1431", w:"distort", a:"を歪める"}, {n:"1432", w:"undermine", a:"徐々にむしばむ"}, {n:"1433", w:"abolish", a:"を廃止する"}, {n:"1434", w:"strip", a:"取り去る；裸にする"}, {n:"1435", w:"dispose", a:"処分する；配置する"}, {n:"1436", w:"dump", a:"を投棄する"}, {n:"1437", w:"weave", a:"を織る；作り上げる"}, {n:"1438", w:"refine", a:"を洗練する"}, {n:"1439", w:"enrich", a:"を豊かにする"}, {n:"1440", w:"coordinate", a:"調整する；組織する"}, {n:"1441", w:"headline", a:"見出し"}, {n:"1442", w:"internship", a:"実務研修"}, {n:"1443", w:"outlet", a:"直売店；コンセント"}, {n:"1444", w:"remedy", a:"治療法；解決法"}, {n:"1445", w:"pill", a:"錠剤"}, {n:"1446", w:"reception", a:"反応；宴会；受付"}, {n:"1447", w:"transaction", a:"取引；交流"}, {n:"1448", w:"mutation", a:"突然変異；変化"}, {n:"1449", w:"dairy", a:"乳製品"}, {n:"1450", w:"compassion", a:"同情"}, {n:"1451", w:"posture", a:"姿勢；心構え"}, {n:"1452", w:"curse", a:"ののしり；呪い"}, {n:"1453", w:"funeral", a:"葬式"}, {n:"1454", w:"census", a:"国勢調査"}, {n:"1455", w:"encyclopedia", a:"百科事典"}, {n:"1456", w:"cereal", a:"穀物；シリアル"}, {n:"1457", w:"fragment", a:"断片"}, {n:"1458", w:"patch", a:"部分；斑点；貼り薬"}, {n:"1459", w:"rubbish", a:"ごみ；つまらないもの"}, {n:"1460", w:"maze", a:"迷路"}, {n:"1461", w:"outlook", a:"見解；見通し"}, {n:"1462", w:"breakthrough", a:"大発見"}, {n:"1463", w:"triumph", a:"勝利；偉業"}, {n:"1464", w:"ally", a:"同盟国；提携者"}, {n:"1465", w:"spectator", a:"観客"}, {n:"1466", w:"sphere", a:"領域；球体"}, {n:"1467", w:"county", a:"郡；州"}, {n:"1468", w:"behalf", a:"利益，味方"}, {n:"1469", w:"interval", a:"間隔；合間"}, {n:"1470", w:"circulation", a:"循環；発行部数"}, {n:"1471", w:"blade", a:"刃；羽根；葉"}, {n:"1472", w:"theft", a:"窃盗"}, {n:"1473", w:"vacuum", a:"真空；空虚"}, {n:"1474", w:"collision", a:"衝突；対立"}, {n:"1475", w:"bargain", a:"買い得品；取引"}, {n:"1476", w:"landmark", a:"目印；画期的事象"}, {n:"1477", w:"revenue", a:"歳入；収益"}, {n:"1478", w:"treaty", a:"条約；協定"}, {n:"1479", w:"supreme", a:"最高の"}, {n:"1480", w:"thorough", a:"徹底的な"}, {n:"1481", w:"naked", a:"裸の"}, {n:"1482", w:"sincere", a:"心からの；誠実な"}, {n:"1483", w:"tame", a:"飼いならされた"}, {n:"1484", w:"insufficient", a:"不十分な"}, {n:"1485", w:"dim", a:"薄暗い；ぼんやり"}, {n:"1486", w:"acute", a:"激しい；鋭い；急性"}, {n:"1487", w:"disabled", a:"障害のある"}, {n:"1488", w:"metropolitan", a:"大都市の"}, {n:"1489", w:"monetary", a:"金銭的な；金融の"}, {n:"1490", w:"alternate", a:"代わりの；交互の"}, {n:"1491", w:"partial", a:"部分的な"}, {n:"1492", w:"divine", a:"神の"}, {n:"1493", w:"drastic", a:"徹底的な"}, {n:"1494", w:"fierce", a:"猛烈な"}, {n:"1495", w:"sole", a:"唯一の；独占的な"}, {n:"1496", w:"spontaneous", a:"自然発生的な"}, {n:"1497", w:"spatial", a:"空間の"}, {n:"1498", w:"neat", a:"きちんとした"}, {n:"1499", w:"tidy", a:"整頓された"}, {n:"1500", w:"loyal", a:"忠実な；誠実な"}
+    ]}
+];
+
+let currentIdx = 0; 
+let weakWords = JSON.parse(localStorage.getItem('weakWords_final') || '[]');
+let isShuffle = false;
+let scrollInterval = null;
+let currentSpeed = 0.0;
+
+const tabsContainer = document.getElementById('tabs');
+sections.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'tab-btn';
+    btn.innerText = s.name;
+    btn.onclick = () => { currentIdx = i; updateView(); };
+    tabsContainer.appendChild(btn);
+});
+
+window.onscroll = function() { updateProgressBar(); };
+
+function updateProgressBar() {
+    const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+    const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+    const scrolled = (winScroll / height) * 100;
+    document.getElementById("progress-bar").style.width = (height <= 0 ? 0 : scrolled) + "%";
+}
+
+function setShuffle(val) {
+    isShuffle = val;
+    document.getElementById('shuffle-on').classList.toggle('active', isShuffle);
+    document.getElementById('shuffle-off').classList.toggle('active', !isShuffle);
+    updateView();
+}
+
+function updateView() {
+    const title = document.getElementById('view-title');
+    const list = document.getElementById('word-list');
+    const btns = document.querySelectorAll('.tab-btn');
+    
+    btns.forEach((b, i) => {
+        if (i === 0) return; 
+        b.classList.toggle('active', currentIdx === i - 1);
+    });
+    document.getElementById('btn-weak').classList.toggle('active', currentIdx === -1);
+    
+    list.innerHTML = '';
+    let targetWords = (currentIdx === -1) ? [...weakWords] : [...sections[currentIdx].words];
+    title.innerText = (currentIdx === -1) ? "🔥 苦手な単語" : sections[currentIdx].full;
+
+    if (targetWords.length === 0) {
+        list.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:100px;">データがありません。</td></tr>';
+        document.getElementById("progress-bar").style.width = "0%";
+        return;
+    }
+
+    if (isShuffle) {
+        for (let i = targetWords.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [targetWords[i], targetWords[j]] = [targetWords[j], targetWords[i]];
+        }
+    }
+
+    targetWords.forEach((w) => {
+        const tr = document.createElement('tr');
+        const isW = weakWords.some(x => x.w === w.w);
+        tr.innerHTML = `
+            <td><span class="fav-star ${isW ? 'active' : ''}" onclick="toggleWeak('${w.w}', '${w.a}', '${w.n}', this)">★</span></td>
+            <td class="word-eng" onclick="speak('${w.w}')">
+                <span class="word-no">${w.n}.</span>${w.w}
+            </td>
+            <td><span class="word-jp">${w.a}</span></td>
+        `;
+        list.appendChild(tr);
+    });
+    stopScroll();
+    window.scrollTo(0, 0);
+    setTimeout(updateProgressBar, 100);
+}
+
+function toggleWeak(w, a, n, el) {
+    const idx = weakWords.findIndex(x => x.w === w);
+    if (idx > -1) { weakWords.splice(idx, 1); el.classList.remove('active'); }
+    else { weakWords.push({w, a, n}); el.classList.add('active'); }
+    localStorage.setItem('weakWords_final', JSON.stringify(weakWords));
+    if (currentIdx === -1) updateView();
+}
+
+function showWeak() { currentIdx = -1; updateView(); }
+
+function adjustSpeed(delta) {
+    currentSpeed = Math.max(0, currentSpeed + delta);
+    updateSpeedUI();
+    startScrolling();
+}
+
+function toggleStop() {
+    currentSpeed = 0;
+    updateSpeedUI();
+    clearInterval(scrollInterval);
+}
+
+function updateSpeedUI() {
+    document.getElementById('speed-val').innerText = `速度: ${currentSpeed.toFixed(1)}`;
+    document.getElementById('stop-btn').classList.toggle('active', currentSpeed === 0);
+}
+
+function startScrolling() {
+    clearInterval(scrollInterval);
+    if (currentSpeed <= 0) return;
+    scrollInterval = setInterval(() => { window.scrollBy(0, 1); }, 50 / currentSpeed);
+}
+
+function stopScroll() {
+    currentSpeed = 0;
+    updateSpeedUI();
+    clearInterval(scrollInterval);
+}
+
+function speak(t) {
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'en-US';
+    speechSynthesis.speak(u);
+}
+
+const sheet = document.getElementById('red-sheet');
+let isDragging = false, offset = {x:0, y:0};
+
+function loadSheetPosition() {
+    const savedPos = localStorage.getItem('redSheetPos_final');
+    if (savedPos) {
+        const { top, left } = JSON.parse(savedPos);
+        sheet.style.top = top;
+        sheet.style.left = left;
+        sheet.style.transform = 'none';
+    }
+}
+
+const moveStart = (e) => {
+    isDragging = true;
+    const p = e.touches ? e.touches[0] : e;
+    const r = sheet.getBoundingClientRect();
+    offset.x = p.clientX - r.left;
+    offset.y = p.clientY - r.top;
+    sheet.style.transform = 'none';
+};
+
+const move = (e) => {
+    if (!isDragging) return;
+    const p = e.touches ? e.touches[0] : e;
+    sheet.style.top = (p.clientY - offset.y) + 'px';
+    sheet.style.left = (p.clientX - offset.x) + 'px';
+};
+
+const moveEnd = () => {
+    if (isDragging) {
+        isDragging = false;
+        localStorage.setItem('redSheetPos_final', JSON.stringify({
+            top: sheet.style.top,
+            left: sheet.style.left
+        }));
+    }
+};
+
+sheet.addEventListener('mousedown', moveStart);
+sheet.addEventListener('touchstart', moveStart, {passive: false});
+window.addEventListener('mousemove', move);
+window.addEventListener('touchmove', (e) => {
+    if (isDragging) e.preventDefault();
+    move(e);
+}, {passive: false});
+window.addEventListener('mouseup', moveEnd);
+window.addEventListener('touchend', moveEnd);
+
+loadSheetPosition();
+updateView();
+</script>
+</body>
+</html>
